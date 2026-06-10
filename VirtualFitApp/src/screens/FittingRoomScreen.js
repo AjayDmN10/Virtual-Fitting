@@ -239,19 +239,19 @@ const FittingRoomScreen = () => {
             {/* Closet Toggle Button */}
             <TouchableOpacity onPress={toggleCatalog} style={styles.iconButton}>
               <BlurView intensity={70} tint="dark" style={styles.iconBlur}>
-                <Text style={{fontSize: 24}}>👕</Text>
+                <Image source={require('../../assets/icons/wardrobe.png')} style={{width: 26, height: 26, tintColor: '#fff'}} resizeMode="contain" />
               </BlurView>
             </TouchableOpacity>
 
             {/* Huge Circular Shutter */}
-            <TouchableOpacity onPress={captureAndShare} style={styles.shutterRing}>
-              <View style={styles.shutterInner} />
+            <TouchableOpacity onPress={captureAndShare} style={{justifyContent: 'center', alignItems: 'center'}}>
+              <Image source={require('../../assets/icons/shutter.png')} style={{width: 80, height: 80, tintColor: '#fff'}} resizeMode="contain" />
             </TouchableOpacity>
 
             {/* Flip Camera Icon */}
             <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')} style={styles.iconButton}>
               <BlurView intensity={70} tint="dark" style={styles.iconBlur}>
-                <Text style={{fontSize: 24}}>🔄</Text>
+                <Image source={require('../../assets/icons/flip.png')} style={{width: 26, height: 26, tintColor: '#fff'}} resizeMode="contain" />
               </BlurView>
             </TouchableOpacity>
           </View>
@@ -275,8 +275,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brandTitle: {
-    fontSize: 24,
-    fontWeight: '900',
+    fontFamily: 'ArchivoBlack',
+    fontSize: 28,
     color: '#fff',
     textShadowColor: 'rgba(255, 42, 84, 0.8)',
     textShadowOffset: { width: 0, height: 0 },
@@ -347,13 +347,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   tabTxt: {
+    fontFamily: 'ArchivoBlack',
     color: '#A0A0A0',
-    fontWeight: 'bold',
     fontSize: 16,
   },
   activeTabTxt: {
+    fontFamily: 'ArchivoBlack',
     color: '#FF2A54',
-    fontWeight: 'bold',
     fontSize: 16,
   },
   snapRow: {

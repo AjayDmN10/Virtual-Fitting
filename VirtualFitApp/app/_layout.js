@@ -4,11 +4,18 @@ import { initDB } from "../src/db/database";
 import { BlurView } from 'expo-blur';
 import { StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFonts } from 'expo-font';
 
 export default function Layout() {
+  const [loaded] = useFonts({
+    'ArchivoBlack': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
+  });
+
   useEffect(() => {
     initDB();
   }, []);
+
+  if (!loaded) return null;
 
   return (
     <Tabs

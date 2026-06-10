@@ -216,8 +216,8 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   title: {
+    fontFamily: 'ArchivoBlack',
     fontSize: 32,
-    fontWeight: '900',
     color: '#fff',
     textShadowColor: 'rgba(156, 39, 176, 0.8)',
     textShadowOffset: { width: 0, height: 0 },
@@ -238,9 +238,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   uploadText: {
+    fontFamily: 'ArchivoBlack',
     color: '#fff',
     fontSize: 14,
-    fontWeight: 'bold',
   },
   stylistBtn: {
     padding: 15,
@@ -251,9 +251,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   stylistText: {
+    fontFamily: 'ArchivoBlack',
     color: '#fff',
     fontSize: 14,
-    fontWeight: 'bold',
   },
   categoryContainer: {
     paddingLeft: 15,
@@ -272,8 +272,8 @@ const styles = StyleSheet.create({
     borderColor: '#FF2A54',
   },
   catText: {
+    fontFamily: 'ArchivoBlack',
     color: '#A0A0A0',
-    fontWeight: '600',
   },
   catTextActive: {
     color: '#fff',
@@ -321,11 +321,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 68, 68, 0.5)',
   },
   deleteText: {
+    fontFamily: 'ArchivoBlack',
     color: '#ff4444',
     fontSize: 12,
-    fontWeight: 'bold',
   },
   emptyText: {
+    fontFamily: 'ArchivoBlack',
     color: '#aaa',
     textAlign: 'center',
     marginTop: 50,
