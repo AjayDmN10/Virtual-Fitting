@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, SafeAreaView
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import { getWardrobeItems, addWardrobeItem, deleteWardrobeItem } from '../src/db/database';
+import { getWardrobeItems, getWardrobeItemsByStyle, addWardrobeItem, deleteWardrobeItem } from '../src/db/database';
 import { BACKEND_URL } from '../src/config';
 
 export default function WardrobeScreen() {
@@ -93,6 +93,33 @@ export default function WardrobeScreen() {
     loadItems();
   };
 
+  const promptAIStylist = () => {
+    Alert.alert(
+      "🪄 AI Stylist",
+      "Where are you heading today?",
+      [
+        { text: "Office / Meeting", onPress: () => suggestOutfit('Formals') },
+        { text: "Party / Night Out", onPress: () => suggestOutfit('Streetwear') },
+        { text: "Casual Day", onPress: () => suggestOutfit('Casual') },
+        { text: "Cancel", style: "cancel" }
+      ]
+    );
+  };
+
+  const suggestOutfit = (targetStyle) => {
+    const matchingItems = getWardrobeItemsByStyle(targetStyle);
+    if (matchingItems.length > 0) {
+      const randomItem = matchingItems[Math.floor(Math.random() * matchingItems.length)];
+      Alert.alert(
+        "✨ AI Recommendation",
+        `I suggest wearing:\n\n${randomItem.name}\n\nIt fits the ${targetStyle} style perfectly! You can find it in your AR slider.`,
+        [{ text: "Awesome!", style: "default" }]
+      );
+    } else {
+      Alert.alert("No Matches", `You don't have any clothes matching the ${targetStyle} style yet. Upload some!`);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -108,6 +135,10 @@ export default function WardrobeScreen() {
         ) : (
           <Text style={styles.uploadText}>+ Upload New Clothes</Text>
         )}
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.stylistBtn} onPress={promptAIStylist}>
+        <Text style={styles.stylistText}>🪄 AI Stylist Recommendation</Text>
       </TouchableOpacity>
 
       <FlatList
@@ -161,6 +192,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   uploadText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  stylistBtn: {
+    backgroundColor: '#9C27B0',
+    marginHorizontal: 20,
+    marginBottom: 20,
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  stylistText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',

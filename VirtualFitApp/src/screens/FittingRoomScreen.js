@@ -8,6 +8,8 @@ import ClothingOverlay from '../components/ClothingOverlay';
 import { getWardrobeItems } from '../db/database';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
+import ViewShot from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
 
 const TensorCamera = cameraWithTensors(CameraView);
 const { width, height } = Dimensions.get('window');
@@ -35,6 +37,24 @@ const FittingRoomScreen = () => {
   const cameraWidth = width;
   const cameraHeight = width * (16 / 9);
   const cameraTop = (height - cameraHeight) / 2;
+  const viewShotRef = useRef(null);
+
+  const captureAndShare = async () => {
+    if (viewShotRef.current) {
+      try {
+        const uri = await viewShotRef.current.capture();
+        const isAvailable = await Sharing.isAvailableAsync();
+        if (isAvailable) {
+          await Sharing.shareAsync(uri);
+        } else {
+          Alert.alert('Error', 'Sharing is not available on this device');
+        }
+      } catch (error) {
+        console.error("Capture error:", error);
+        Alert.alert('Error', 'Failed to capture snapshot');
+      }
+    }
+  };
 
   const rafId = useRef(null);
 
@@ -108,7 +128,11 @@ const FittingRoomScreen = () => {
 
   return (
     <View style={styles.container}>
-      <View style={{ position: 'absolute', top: cameraTop, width: cameraWidth, height: cameraHeight, zIndex: 1 }}>
+      <ViewShot 
+        ref={viewShotRef} 
+        style={{ position: 'absolute', top: cameraTop, width: cameraWidth, height: cameraHeight, zIndex: 1 }}
+        options={{ format: 'jpg', quality: 0.9 }}
+      >
         <TensorCamera
           style={StyleSheet.absoluteFillObject}
           facing={cameraFacing}
@@ -127,7 +151,7 @@ const FittingRoomScreen = () => {
             anchors={anchors} 
           />
         )}
-      </View>
+      </ViewShot>
 
       {/* UI Overlay */}
       <View style={styles.uiOverlay}>
@@ -148,9 +172,9 @@ const FittingRoomScreen = () => {
         {/* Snapshot Button */}
         <TouchableOpacity 
           style={styles.snapshotButton}
-          onPress={() => alert('Snapshot captured! (Saved to virtual wardrobe)')}
+          onPress={captureAndShare}
         >
-          <Text style={styles.snapshotText}>📸 Capture</Text>
+          <Text style={styles.snapshotText}>📸 Capture & Share</Text>
         </TouchableOpacity>
 
         {/* Catalog Slider */}
