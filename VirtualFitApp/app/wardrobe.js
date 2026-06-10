@@ -73,21 +73,43 @@ export default function WardrobeScreen() {
           encoding: 'base64',
         });
 
-        // Add to SQLite DB
         // Mocking the AI Style Categorization Engine
         const stylesList = ['Streetwear', 'Formals', 'Semi-Formals', 'Old Money', 'Casual', 'Lounge/Active'];
         const aiStyle = stylesList[Math.floor(Math.random() * stylesList.length)];
         
-        addWardrobeItem("Custom Upload", "top", aiStyle, "Unknown", filename);
-        loadItems();
-        setIsProcessing(false);
-        Alert.alert("Success!", "Added to Wardrobe with background removed.");
+        Alert.alert(
+          "Categorize Clothing",
+          "Is this a Top or a Bottom?",
+          [
+            { 
+              text: "Top", 
+              onPress: () => {
+                addWardrobeItem("Custom Top", "top", aiStyle, "Unknown", filename);
+                finalizeUpload();
+              }
+            },
+            { 
+              text: "Bottom", 
+              onPress: () => {
+                addWardrobeItem("Custom Bottom", "bottom", aiStyle, "Unknown", filename);
+                finalizeUpload();
+              }
+            }
+          ],
+          { cancelable: false }
+        );
       };
     } catch (error) {
       console.error(error);
       setIsProcessing(false);
-      Alert.alert("Error", "Failed to process image. Make sure you are connected to the same WiFi as the backend server.");
+      Alert.alert("Error", "Failed to process image.");
     }
+  };
+
+  const finalizeUpload = () => {
+    loadItems();
+    setIsProcessing(false);
+    Alert.alert("Success!", "Added to Wardrobe with background removed.");
   };
 
   const deleteItem = (id) => {

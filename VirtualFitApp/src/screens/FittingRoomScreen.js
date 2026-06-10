@@ -18,10 +18,13 @@ const { width, height } = Dimensions.get('window');
 const FittingRoomScreen = () => {
   const [hasPermission, setHasPermission] = useState(null);
   const [engineReady, setEngineReady] = useState(false);
-  const [anchors, setAnchors] = useState(null);
-  const [selectedItemId, setSelectedItemId] = useState('item1');
+  const [anchors, setAnchors] = useState({ top: null, bottom: null });
+  const [selectedTopId, setSelectedTopId] = useState(null);
+  const [selectedBottomId, setSelectedBottomId] = useState(null);
+  const [activeTab, setActiveTab] = useState('top');
   const [cameraFacing, setCameraFacing] = useState('front');
   const [catalog, setCatalog] = useState([]);
+  const [zoomLevel, setZoomLevel] = useState(0);
   
   // Animation state for sliding catalog
   const [isCatalogVisible, setIsCatalogVisible] = useState(false);
@@ -43,10 +46,11 @@ const FittingRoomScreen = () => {
       // Load catalog from DB whenever the screen is focused
       const items = getWardrobeItems();
       setCatalog(items);
-      if (items.length > 0 && !selectedItemId) {
-        setSelectedItemId(items[0].id);
-      }
-    }, [selectedItemId])
+      const tops = items.filter(i => i.type === 'top');
+      const bottoms = items.filter(i => i.type === 'bottom');
+      if (tops.length > 0 && !selectedTopId) setSelectedTopId(tops[0].id);
+      if (bottoms.length > 0 && !selectedBottomId) setSelectedBottomId(bottoms[0].id);
+    }, [selectedTopId, selectedBottomId])
   );
 
   const cameraWidth = width;
@@ -100,26 +104,39 @@ const FittingRoomScreen = () => {
         if (keypoints) {
           const newAnchors = getAnchorPoints(keypoints);
           if (newAnchors) {
-            // Tensor is landscape generally, we need to flip dimensions or scale based on output
             const camWidth = imageTensor.shape[1];
             const camHeight = imageTensor.shape[0];
             const scaleX = cameraWidth / camWidth;
             const scaleY = cameraHeight / camHeight;
 
-            let finalOriginX = newAnchors.originX * scaleX;
-            if (cameraFacing === 'front') {
-              finalOriginX = cameraWidth - finalOriginX; // Mirror the X coordinate for selfie camera
+            let topAnchors = null;
+            let bottomAnchors = null;
+
+            if (newAnchors.top) {
+              let finalOriginX = newAnchors.top.originX * scaleX;
+              if (cameraFacing === 'front') finalOriginX = cameraWidth - finalOriginX;
+              topAnchors = {
+                ...newAnchors.top,
+                originX: finalOriginX,
+                originY: newAnchors.top.originY * scaleY,
+                shoulderWidth: newAnchors.top.shoulderWidth * scaleX,
+              };
             }
 
-            setAnchors({
-              ...newAnchors,
-              originX: finalOriginX,
-              originY: newAnchors.originY * scaleY,
-              shoulderWidth: newAnchors.shoulderWidth * scaleX,
-              torsoHeight: newAnchors.torsoHeight * scaleY,
-            });
+            if (newAnchors.bottom) {
+              let finalOriginX = newAnchors.bottom.originX * scaleX;
+              if (cameraFacing === 'front') finalOriginX = cameraWidth - finalOriginX;
+              bottomAnchors = {
+                ...newAnchors.bottom,
+                originX: finalOriginX,
+                originY: newAnchors.bottom.originY * scaleY,
+                hipWidth: newAnchors.bottom.hipWidth * scaleX,
+              };
+            }
+
+            setAnchors({ top: topAnchors, bottom: bottomAnchors });
           } else {
-             setAnchors(null);
+             setAnchors({ top: null, bottom: null });
           }
         }
         tf.dispose(imageTensor);
@@ -139,7 +156,8 @@ const FittingRoomScreen = () => {
     return <View style={styles.container}><Text style={styles.text}>Loading AI Engine...</Text></View>;
   }
 
-  const selectedItem = catalog.find(item => item.id === selectedItemId);
+  const selectedTop = catalog.find(item => item.id === selectedTopId);
+  const selectedBottom = catalog.find(item => item.id === selectedBottomId);
 
   return (
     <View style={styles.container}>
@@ -151,19 +169,28 @@ const FittingRoomScreen = () => {
         <TensorCamera
           style={StyleSheet.absoluteFillObject}
           facing={cameraFacing}
+          zoom={zoomLevel}
           cameraTextureHeight={1920}
           cameraTextureWidth={1080}
-          resizeHeight={480}
+          resizeHeight={640}
           resizeWidth={360}
           resizeDepth={3}
           onReady={handleCameraStream}
           autorender={true}
         />
         
-        {anchors && selectedItem && (
+        {anchors?.top && selectedTop && (
           <ClothingOverlay 
-            imageSource={typeof selectedItem.image_uri === 'string' ? { uri: selectedItem.image_uri } : selectedItem.image_uri} 
-            anchors={anchors} 
+            imageSource={typeof selectedTop.image_uri === 'string' ? { uri: selectedTop.image_uri } : selectedTop.image_uri} 
+            anchors={anchors.top} 
+            type="top"
+          />
+        )}
+        {anchors?.bottom && selectedBottom && (
+          <ClothingOverlay 
+            imageSource={typeof selectedBottom.image_uri === 'string' ? { uri: selectedBottom.image_uri } : selectedBottom.image_uri} 
+            anchors={anchors.bottom} 
+            type="bottom"
           />
         )}
       </ViewShot>
@@ -178,14 +205,26 @@ const FittingRoomScreen = () => {
           {/* Animated Catalog Slider */}
           <Animated.View style={[styles.catalogWrapper, { transform: [{ translateY: catalogAnimY }] }]}>
             <BlurView intensity={70} tint="dark" style={styles.catalogContainer}>
+              <View style={styles.tabRow}>
+                <TouchableOpacity onPress={() => setActiveTab('top')} style={styles.tabBtn}>
+                  <Text style={activeTab === 'top' ? styles.activeTabTxt : styles.tabTxt}>Tops</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setActiveTab('bottom')} style={styles.tabBtn}>
+                  <Text style={activeTab === 'bottom' ? styles.activeTabTxt : styles.tabTxt}>Bottoms</Text>
+                </TouchableOpacity>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {catalog.map(item => {
+              {catalog.filter(i => i.type === activeTab).map(item => {
                 const imageSource = typeof item.image_uri === 'string' ? { uri: item.image_uri } : item.image_uri;
+                const isSelected = activeTab === 'top' ? selectedTopId === item.id : selectedBottomId === item.id;
                 return (
                   <TouchableOpacity 
                     key={item.id} 
-                    style={[styles.catalogItem, selectedItemId === item.id && styles.selectedItem]}
-                    onPress={() => setSelectedItemId(item.id)}
+                    style={[styles.catalogItem, isSelected && styles.selectedItem]}
+                    onPress={() => {
+                      if (activeTab === 'top') setSelectedTopId(item.id);
+                      else setSelectedBottomId(item.id);
+                    }}
                   >
                     <Image source={imageSource} style={styles.thumbnail} />
                   </TouchableOpacity>
@@ -250,6 +289,33 @@ const styles = StyleSheet.create({
     paddingBottom: 90, // Avoid bottom tab bar
     zIndex: 20,
   },
+  zoomControls: {
+    position: 'absolute',
+    right: 20,
+    top: '40%',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 30,
+    padding: 5,
+    gap: 10,
+  },
+  zoomBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  zoomBtnActive: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  zoomTxt: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  zoomTxtActive: {
+    color: '#FFD700',
+  },
   bottomControlsArea: {
     width: '100%',
     alignItems: 'center',
@@ -261,13 +327,34 @@ const styles = StyleSheet.create({
     bottom: 90, // sit right above the snap controls
   },
   catalogContainer: {
-    paddingVertical: 15,
+    paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 25,
     marginHorizontal: 15,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
+  },
+  tabRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
+    paddingBottom: 5,
+  },
+  tabBtn: {
+    paddingHorizontal: 20,
+  },
+  tabTxt: {
+    color: '#A0A0A0',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  activeTabTxt: {
+    color: '#FF2A54',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
   snapRow: {
     flexDirection: 'row',

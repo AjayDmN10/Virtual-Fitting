@@ -1,19 +1,24 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-const ClothingOverlay = ({ imageSource, anchors }) => {
+const ClothingOverlay = ({ imageSource, anchors, type = 'top' }) => {
   if (!anchors || !imageSource) {
     return null;
   }
 
-  // For cleanly cropped images (from the backend), we only need a small multiplier to cover the shoulders
-  const width = anchors.shoulderWidth * 1.6; 
-  // T-shirt images are roughly square, so keep height proportional to width
-  const height = width * 1.15; 
+  let width, height, left, top;
 
-  const left = anchors.originX - width / 2;
-  // Shift up slightly so the collar rests on the neck (anchors.originY is roughly chest center)
-  const top = anchors.originY - height * 0.25;  
+  if (type === 'top') {
+    width = anchors.shoulderWidth * 2.4; 
+    height = width * 1.2; 
+    left = anchors.originX - width / 2;
+    top = anchors.originY - height * 0.15;  
+  } else {
+    width = anchors.hipWidth * 3.0; 
+    height = width * 2.5; 
+    left = anchors.originX - width / 2;
+    top = anchors.originY - height * 0.05; // Waistband slightly above hips
+  }
 
   const angleDeg = anchors.angle * (180 / Math.PI);
 

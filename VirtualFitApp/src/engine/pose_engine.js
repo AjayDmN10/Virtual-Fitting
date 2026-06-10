@@ -30,7 +30,7 @@ export const detectKeypoints = async (imageTensor) => {
 };
 
 export const getAnchorPoints = (keypoints) => {
-  if (!keypoints) return null;
+  if (!keypoints) return { top: null, bottom: null };
   
   const getKp = (name) => {
     const kp = keypoints.find((k) => k.name === name);
@@ -42,46 +42,40 @@ export const getAnchorPoints = (keypoints) => {
   const leftHip = getKp('left_hip');
   const rightHip = getKp('right_hip');
 
-  // Need at least shoulders
-  if (!leftShoulder || !rightShoulder) {
-    return null;
+  let top = null;
+  let bottom = null;
+
+  if (leftShoulder && rightShoulder) {
+    const dx = rightShoulder.x - leftShoulder.x;
+    const dy = rightShoulder.y - leftShoulder.y;
+    const shoulderWidth = Math.sqrt(dx * dx + dy * dy);
+
+    const originX = (leftShoulder.x + rightShoulder.x) / 2;
+    const originY = (leftShoulder.y + rightShoulder.y) / 2;
+    
+    let p1 = leftShoulder;
+    let p2 = rightShoulder;
+    if (p1.x > p2.x) { p1 = rightShoulder; p2 = leftShoulder; }
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+    top = { originX, originY, shoulderWidth, angle };
   }
 
-  // Calculate torso width based on shoulders
-  const dx = rightShoulder.x - leftShoulder.x;
-  const dy = rightShoulder.y - leftShoulder.y;
-  const shoulderWidth = Math.sqrt(dx * dx + dy * dy);
-
-  // Approximate torso height if hips aren't visible
-  let torsoHeight = shoulderWidth * 1.5; 
   if (leftHip && rightHip) {
-    const mx = (leftShoulder.x + rightShoulder.x) / 2;
-    const my = (leftShoulder.y + rightShoulder.y) / 2;
-    const hx = (leftHip.x + rightHip.x) / 2;
-    const hy = (leftHip.y + rightHip.y) / 2;
-    torsoHeight = Math.sqrt(Math.pow(mx - hx, 2) + Math.pow(my - hy, 2));
+    const dx = rightHip.x - leftHip.x;
+    const dy = rightHip.y - leftHip.y;
+    const hipWidth = Math.sqrt(dx * dx + dy * dy);
+
+    const originX = (leftHip.x + rightHip.x) / 2;
+    const originY = (leftHip.y + rightHip.y) / 2;
+    
+    let p1 = leftHip;
+    let p2 = rightHip;
+    if (p1.x > p2.x) { p1 = rightHip; p2 = leftHip; }
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+    bottom = { originX, originY, hipWidth, angle };
   }
 
-  // Placement origin is roughly between the shoulders, slightly lower
-  const originX = (leftShoulder.x + rightShoulder.x) / 2;
-  const originY = (leftShoulder.y + rightShoulder.y) / 2;
-  
-  // Angle for rotation
-  let p1 = leftShoulder;
-  let p2 = rightShoulder;
-  if (p1.x > p2.x) {
-    p1 = rightShoulder;
-    p2 = leftShoulder;
-  }
-  const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-
-  return {
-    leftShoulder,
-    rightShoulder,
-    originX,
-    originY,
-    shoulderWidth,
-    torsoHeight,
-    angle
-  };
+  return { top, bottom };
 };
