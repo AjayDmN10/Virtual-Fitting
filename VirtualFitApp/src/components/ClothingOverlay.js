@@ -14,10 +14,10 @@ const ClothingOverlay = ({ imageSource, anchors, type = 'top' }) => {
     left = anchors.originX - width / 2;
     top = anchors.originY - height * 0.15;  
   } else {
-    width = anchors.hipWidth * 3.0; 
-    height = width * 2.5; 
+    width = anchors.hipWidth * 4.0; 
+    height = width * 1.4; 
     left = anchors.originX - width / 2;
-    top = anchors.originY - height * 0.05; // Waistband slightly above hips
+    top = anchors.originY - height * 0.1; // Keep waistband aligned with hips
   }
 
   const angleDeg = anchors.angle * (180 / Math.PI);
