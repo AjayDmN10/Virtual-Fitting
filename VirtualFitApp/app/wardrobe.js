@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert, ScrollView, Dimensions } from 'react-native';
+import { BlurView } from 'expo-blur';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getWardrobeItems, getWardrobeItemsByStyle, addWardrobeItem, deleteWardrobeItem } from '../src/db/database';
 import { BACKEND_URL } from '../src/config';
 
 export default function WardrobeScreen() {
-  const router = useRouter();
   const [items, setItems] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  
+  const categories = ['All', 'Streetwear', 'Formals', 'Casual', 'Lounge/Active'];
 
   useEffect(() => {
     loadItems();
@@ -120,130 +122,186 @@ export default function WardrobeScreen() {
     }
   };
 
+    const filteredItems = selectedCategory === 'All' ? items : items.filter(i => i.style === selectedCategory);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>My Wardrobe</Text>
-      </View>
+    <View style={styles.container}>
+      <SafeAreaView style={{flex: 1}}>
+        <View style={styles.header}>
+          <Text style={styles.title}>My Wardrobe</Text>
+        </View>
 
-      <TouchableOpacity style={styles.uploadBtn} onPress={uploadImage} disabled={isProcessing}>
-        {isProcessing ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.uploadText}>+ Upload New Clothes</Text>
-        )}
-      </TouchableOpacity>
+        <View style={styles.actionsContainer}>
+          <TouchableOpacity onPress={uploadImage} disabled={isProcessing} style={{flex: 1}}>
+            <BlurView intensity={50} tint="dark" style={styles.uploadBtn}>
+              {isProcessing ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.uploadText}>+ Upload New</Text>
+              )}
+            </BlurView>
+          </TouchableOpacity>
 
-      <TouchableOpacity style={styles.stylistBtn} onPress={promptAIStylist}>
-        <Text style={styles.stylistText}>🪄 AI Stylist Recommendation</Text>
-      </TouchableOpacity>
+          <TouchableOpacity onPress={promptAIStylist} style={{flex: 1}}>
+            <BlurView intensity={50} tint="dark" style={styles.stylistBtn}>
+              <Text style={styles.stylistText}>🪄 AI Stylist</Text>
+            </BlurView>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.categoryContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {categories.map(cat => (
+              <TouchableOpacity key={cat} onPress={() => setSelectedCategory(cat)}>
+                <BlurView intensity={selectedCategory === cat ? 80 : 30} tint="dark" style={[styles.catBadge, selectedCategory === cat && styles.catBadgeActive]}>
+                  <Text style={[styles.catText, selectedCategory === cat && styles.catTextActive]}>{cat}</Text>
+                </BlurView>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
       <FlatList
-        data={items}
+        data={filteredItems}
         keyExtractor={(item) => item.id.toString()}
         numColumns={2}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <BlurView intensity={40} tint="dark" style={styles.card}>
             <Image source={{ uri: item.image_uri }} style={styles.image} resizeMode="contain" />
-            <Text style={styles.cardTitle}>{item.name}</Text>
+            <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.cardStyle}>{item.style}</Text>
             <TouchableOpacity style={styles.deleteBtn} onPress={() => deleteItem(item.id)}>
               <Text style={styles.deleteText}>Delete</Text>
             </TouchableOpacity>
-          </View>
+          </BlurView>
         )}
         ListEmptyComponent={<Text style={styles.emptyText}>Wardrobe is empty. Upload some clothes!</Text>}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#000', // Deep black for better neon/glass contrast
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 20,
-  },
-  backBtn: {
-    marginRight: 20,
-  },
-  backText: {
-    color: '#FFD700',
-    fontSize: 16,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 32,
+    fontWeight: '900',
     color: '#fff',
+    textShadowColor: 'rgba(156, 39, 176, 0.8)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
+  actionsContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 15,
+    gap: 10,
+    marginBottom: 15,
   },
   uploadBtn: {
-    backgroundColor: '#4CAF50',
-    margin: 20,
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 20,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(76, 175, 80, 0.5)',
+    overflow: 'hidden',
   },
   uploadText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 'bold',
   },
   stylistBtn: {
-    backgroundColor: '#9C27B0',
-    marginHorizontal: 20,
-    marginBottom: 20,
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 20,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(156, 39, 176, 0.5)',
+    overflow: 'hidden',
   },
   stylistText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 'bold',
+  },
+  categoryContainer: {
+    paddingLeft: 15,
+    marginBottom: 10,
+  },
+  catBadge: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginRight: 10,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  catBadgeActive: {
+    borderColor: '#FF2A54',
+  },
+  catText: {
+    color: '#A0A0A0',
+    fontWeight: '600',
+  },
+  catTextActive: {
+    color: '#fff',
   },
   list: {
     padding: 10,
+    paddingBottom: 120, // Accommodate the bottom tab bar!
   },
   card: {
     flex: 1,
-    backgroundColor: '#333',
-    margin: 10,
-    borderRadius: 10,
-    padding: 10,
+    margin: 8,
+    borderRadius: 20,
+    padding: 15,
     alignItems: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   image: {
-    width: 100,
-    height: 100,
-    marginBottom: 10,
+    width: '100%',
+    height: 120,
+    marginBottom: 15,
   },
   cardTitle: {
     color: '#fff',
-    fontWeight: 'bold',
+    fontWeight: '800',
+    fontSize: 14,
+    textAlign: 'center',
   },
   cardStyle: {
-    color: '#aaa',
+    color: '#FF2A54',
     fontSize: 12,
-    marginBottom: 10,
+    marginBottom: 15,
+    fontWeight: '600',
+    marginTop: 4,
   },
   deleteBtn: {
-    backgroundColor: '#ff4444',
-    padding: 5,
-    borderRadius: 5,
+    backgroundColor: 'rgba(255, 68, 68, 0.2)',
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 15,
     width: '100%',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 68, 68, 0.5)',
   },
   deleteText: {
-    color: '#fff',
+    color: '#ff4444',
     fontSize: 12,
+    fontWeight: 'bold',
   },
   emptyText: {
     color: '#aaa',

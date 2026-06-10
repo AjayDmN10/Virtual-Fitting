@@ -6,10 +6,11 @@ import { cameraWithTensors } from '@tensorflow/tfjs-react-native';
 import { initPoseEngine, detectKeypoints, getAnchorPoints } from '../engine/pose_engine';
 import ClothingOverlay from '../components/ClothingOverlay';
 import { getWardrobeItems } from '../db/database';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import { BlurView } from 'expo-blur';
 
 const TensorCamera = cameraWithTensors(CameraView);
 const { width, height } = Dimensions.get('window');
@@ -21,7 +22,6 @@ const FittingRoomScreen = () => {
   const [selectedItemId, setSelectedItemId] = useState('item1');
   const [cameraFacing, setCameraFacing] = useState('front');
   const [catalog, setCatalog] = useState([]);
-  const router = useRouter();
 
   useFocusEffect(
     useCallback(() => {
@@ -158,28 +158,29 @@ const FittingRoomScreen = () => {
         <View style={styles.header}>
           <Text style={styles.title}>VirtualFit</Text>
           <View style={styles.headerButtons}>
-            <TouchableOpacity style={styles.flipButton} onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')}>
-              <Text style={styles.flipText}>🔄 Flip Camera</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.wardrobeButton} onPress={() => router.push('/wardrobe')}>
-              <Text style={styles.flipText}>👕 Wardrobe</Text>
+            <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')}>
+              <BlurView intensity={60} tint="dark" style={styles.flipButton}>
+                <Text style={styles.flipText}>🔄 Flip Camera</Text>
+              </BlurView>
             </TouchableOpacity>
           </View>
         </View>
         
-        <Text style={styles.instructionText}>Step back until your shoulders are visible!</Text>
+        <BlurView intensity={40} tint="dark" style={styles.instructionBubble}>
+          <Text style={styles.instructionText}>Step back until your shoulders are visible!</Text>
+        </BlurView>
         
-        {/* Snapshot Button */}
-        <TouchableOpacity 
-          style={styles.snapshotButton}
-          onPress={captureAndShare}
-        >
-          <Text style={styles.snapshotText}>📸 Capture & Share</Text>
-        </TouchableOpacity>
+        <View style={styles.bottomControls}>
+          {/* Snapshot Button */}
+          <TouchableOpacity onPress={captureAndShare} style={{ alignSelf: 'center', marginBottom: 15 }}>
+            <BlurView intensity={70} tint="dark" style={styles.snapshotButton}>
+              <Text style={styles.snapshotText}>📸 Capture & Share</Text>
+            </BlurView>
+          </TouchableOpacity>
 
-        {/* Catalog Slider */}
-        <View style={styles.catalogContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {/* Catalog Slider */}
+          <BlurView intensity={60} tint="dark" style={styles.catalogContainer}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {catalog.map(item => {
               // Handle require() assets vs uri strings
               const imageSource = typeof item.image_uri === 'string' ? { uri: item.image_uri } : item.image_uri;
@@ -193,7 +194,8 @@ const FittingRoomScreen = () => {
                 </TouchableOpacity>
               )
             })}
-          </ScrollView>
+            </ScrollView>
+          </BlurView>
         </View>
       </View>
     </View>
@@ -216,87 +218,87 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   flipButton: {
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#fff',
-  },
-  wardrobeButton: {
-    backgroundColor: '#4CAF50',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#fff',
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   flipText: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
+  },
+  instructionBubble: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    alignSelf: 'center',
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   instructionText: {
     color: '#FFD700',
     fontSize: 16,
     fontWeight: 'bold',
     textAlign: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-    borderRadius: 20,
-    alignSelf: 'center',
-    marginBottom: 20,
   },
   uiOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'space-between',
     paddingTop: 60,
-    paddingBottom: 40,
+    paddingBottom: 100, // accommodate the bottom tab bar
     zIndex: 20,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: 32,
+    fontWeight: '900',
     color: '#fff',
     textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 4,
+    textShadowColor: 'rgba(255, 42, 84, 0.8)', // Neon glow
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
+  bottomControls: {
+    width: '100%',
   },
   snapshotButton: {
-    alignSelf: 'center',
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingVertical: 14,
+    paddingHorizontal: 30,
     borderRadius: 30,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#fff',
+    borderColor: 'rgba(255, 42, 84, 0.5)',
   },
   snapshotText: {
     color: '#fff',
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   catalogContainer: {
-    backgroundColor: 'rgba(0,0,0,0.5)',
     paddingVertical: 15,
     paddingHorizontal: 10,
-    borderRadius: 20,
-    marginHorizontal: 10,
+    borderRadius: 25,
+    marginHorizontal: 15,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   catalogItem: {
-    width: 80,
-    height: 80,
+    width: 75,
+    height: 75,
     marginHorizontal: 10,
-    borderRadius: 15,
+    borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: '#fff',
+    borderColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
   },
   selectedItem: {
-    borderColor: '#4CAF50',
+    borderColor: '#FF2A54',
   },
   thumbnail: {
     width: '100%',
