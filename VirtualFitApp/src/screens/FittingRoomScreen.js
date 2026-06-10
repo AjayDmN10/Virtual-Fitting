@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Image, Dimensions } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Image, Dimensions, Animated } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
 import * as tf from '@tensorflow/tfjs';
 import { cameraWithTensors } from '@tensorflow/tfjs-react-native';
@@ -22,6 +22,21 @@ const FittingRoomScreen = () => {
   const [selectedItemId, setSelectedItemId] = useState('item1');
   const [cameraFacing, setCameraFacing] = useState('front');
   const [catalog, setCatalog] = useState([]);
+  
+  // Animation state for sliding catalog
+  const [isCatalogVisible, setIsCatalogVisible] = useState(false);
+  const catalogAnimY = useRef(new Animated.Value(400)).current;
+
+  const toggleCatalog = () => {
+    const toValue = isCatalogVisible ? 400 : 0;
+    Animated.spring(catalogAnimY, {
+      toValue,
+      useNativeDriver: true,
+      friction: 8,
+      tension: 50,
+    }).start();
+    setIsCatalogVisible(!isCatalogVisible);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -155,47 +170,52 @@ const FittingRoomScreen = () => {
 
       {/* UI Overlay */}
       <View style={styles.uiOverlay}>
-        <View style={styles.header}>
-          <Text style={styles.title}>VirtualFit</Text>
-          <View style={styles.headerButtons}>
-            <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')}>
-              <BlurView intensity={60} tint="dark" style={styles.flipButton}>
-                <Text style={styles.flipText}>🔄 Flip Camera</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.brandTitle}>VirtualFit</Text>
+        </View>
+        
+        <View style={styles.bottomControlsArea}>
+          {/* Animated Catalog Slider */}
+          <Animated.View style={[styles.catalogWrapper, { transform: [{ translateY: catalogAnimY }] }]}>
+            <BlurView intensity={70} tint="dark" style={styles.catalogContainer}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {catalog.map(item => {
+                const imageSource = typeof item.image_uri === 'string' ? { uri: item.image_uri } : item.image_uri;
+                return (
+                  <TouchableOpacity 
+                    key={item.id} 
+                    style={[styles.catalogItem, selectedItemId === item.id && styles.selectedItem]}
+                    onPress={() => setSelectedItemId(item.id)}
+                  >
+                    <Image source={imageSource} style={styles.thumbnail} />
+                  </TouchableOpacity>
+                )
+              })}
+              </ScrollView>
+            </BlurView>
+          </Animated.View>
+
+          {/* Snap Controls Row */}
+          <View style={styles.snapRow}>
+            {/* Closet Toggle Button */}
+            <TouchableOpacity onPress={toggleCatalog} style={styles.iconButton}>
+              <BlurView intensity={70} tint="dark" style={styles.iconBlur}>
+                <Text style={{fontSize: 24}}>👕</Text>
+              </BlurView>
+            </TouchableOpacity>
+
+            {/* Huge Circular Shutter */}
+            <TouchableOpacity onPress={captureAndShare} style={styles.shutterRing}>
+              <View style={styles.shutterInner} />
+            </TouchableOpacity>
+
+            {/* Flip Camera Icon */}
+            <TouchableOpacity onPress={() => setCameraFacing(prev => prev === 'front' ? 'back' : 'front')} style={styles.iconButton}>
+              <BlurView intensity={70} tint="dark" style={styles.iconBlur}>
+                <Text style={{fontSize: 24}}>🔄</Text>
               </BlurView>
             </TouchableOpacity>
           </View>
-        </View>
-        
-        <BlurView intensity={40} tint="dark" style={styles.instructionBubble}>
-          <Text style={styles.instructionText}>Step back until your shoulders are visible!</Text>
-        </BlurView>
-        
-        <View style={styles.bottomControls}>
-          {/* Snapshot Button */}
-          <TouchableOpacity onPress={captureAndShare} style={{ alignSelf: 'center', marginBottom: 15 }}>
-            <BlurView intensity={70} tint="dark" style={styles.snapshotButton}>
-              <Text style={styles.snapshotText}>📸 Capture & Share</Text>
-            </BlurView>
-          </TouchableOpacity>
-
-          {/* Catalog Slider */}
-          <BlurView intensity={60} tint="dark" style={styles.catalogContainer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {catalog.map(item => {
-              // Handle require() assets vs uri strings
-              const imageSource = typeof item.image_uri === 'string' ? { uri: item.image_uri } : item.image_uri;
-              return (
-                <TouchableOpacity 
-                  key={item.id} 
-                  style={[styles.catalogItem, selectedItemId === item.id && styles.selectedItem]}
-                  onPress={() => setSelectedItemId(item.id)}
-                >
-                  <Image source={imageSource} style={styles.thumbnail} />
-                </TouchableOpacity>
-              )
-            })}
-            </ScrollView>
-          </BlurView>
         </View>
       </View>
     </View>
@@ -209,74 +229,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center'
   },
-  header: {
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerButtons: {
+  headerRow: {
+    paddingHorizontal: 20,
     flexDirection: 'row',
-    gap: 10,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  flipButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 25,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  flipText: {
+  brandTitle: {
+    fontSize: 24,
+    fontWeight: '900',
     color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  instructionBubble: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    alignSelf: 'center',
-    marginBottom: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-  },
-  instructionText: {
-    color: '#FFD700',
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    textShadowColor: 'rgba(255, 42, 84, 0.8)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   uiOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'space-between',
-    paddingTop: 60,
-    paddingBottom: 100, // accommodate the bottom tab bar
+    paddingTop: 50,
+    paddingBottom: 90, // Avoid bottom tab bar
     zIndex: 20,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#fff',
-    textAlign: 'center',
-    textShadowColor: 'rgba(255, 42, 84, 0.8)', // Neon glow
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
-  },
-  bottomControls: {
+  bottomControlsArea: {
     width: '100%',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
-  snapshotButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 30,
-    borderRadius: 30,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 42, 84, 0.5)',
-  },
-  snapshotText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+  catalogWrapper: {
+    width: '100%',
+    position: 'absolute',
+    bottom: 90, // sit right above the snap controls
   },
   catalogContainer: {
     paddingVertical: 15,
@@ -285,7 +267,41 @@ const styles = StyleSheet.create({
     marginHorizontal: 15,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  snapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+    width: '100%',
+    paddingHorizontal: 30,
+  },
+  iconButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    overflow: 'hidden',
+  },
+  iconBlur: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shutterRing: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shutterInner: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#fff',
   },
   catalogItem: {
     width: 75,
